@@ -150,6 +150,18 @@ openmpi4--btl=self--pml=ucx,\
 openmpi5--btl=ofi--pml=cm,\
 openmpi5--btl=uct--pml=ucx"
             ;;
+        16.2|2026*)
+	    flavours="mpich,\
+openmpi4,openmpi5,openmpi6\
+mvapich4-ofi,mvapich4-ucx,\
+mvapich5-ofi,mvapich5-ucx,\
+openmpi4--btl=ofi--pml=^ucx,\
+openmpi4--btl=self--pml=ucx,\
+openmpi5--btl=ofi--pml=cm,\
+openmpi5--btl=uct--pml=ucx\
+openmpi6--btl=ofi--pml=^ucx,\
+openmpi6--btl=self--pml=ucx"
+
 	*)
 	    # N/A
 	    true
