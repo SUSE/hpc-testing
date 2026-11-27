@@ -17,8 +17,13 @@
 
 nvme_client_pre_cleanup()
 {
+    set +e
     mount | grep /dev/nvme | awk '{ print $1}' | xargs -I - umount - 2>/dev/null
-    nvme disconnect -n testnq || true
+    umount /tmp/srp-hpc-test 2>/dev/null
+    rm -Rf /tmp/srp-hpc-test 2>/dev/null
+    nvme disconnect -n testnqn 2>/dev/null || true
+    nvme disconnect-all 2>/dev/null || true
+    set -e
     return 0
 }
 
@@ -99,8 +104,16 @@ test_nvme(){
 
     tp_fun $client nvme_client_pre_cleanup
     tp_fun $server nvme_setup_server $server_ip
+
+    set +e
     tp_fun $client nvme_run_client $server_ip
+    local ret=$?
+    set -e
+
+    tp_fun $client nvme_client_pre_cleanup
     tp_fun $server nvme_test_and_clear_server
+
+    return $ret
 }
 
 run_phase_nvme()
