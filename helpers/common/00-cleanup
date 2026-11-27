@@ -85,53 +85,68 @@ get_common_package_list()
 
     case $(get_suse_version $host) in
 	42.3|12.3|12.4|12.5)
-	    PACKAGE_LIST+=" openmpi"
+	    PACKAGE_LIST+=" openmpi mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi targetcli-fb dapl-utils "
 	    ;;
 	15|15.1)
 	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
-	    PACKAGE_LIST+=" openmpi2 mpich"
+	    PACKAGE_LIST+=" openmpi2 mpich mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi2 mpitests-mpich"
 	    ;;
 	15.2|15.3)
 	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
-	    PACKAGE_LIST+=" openmpi2 mpich openmpi3"
+	    PACKAGE_LIST+=" openmpi2 mpich openmpi3 mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi2 mpitests-mpich"
 	    PACKAGE_LIST+=" mpitests-openmpi3"
 	    ;;
 	15.4|15.5)
 	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
-	    PACKAGE_LIST+=" openmpi2 mpich openmpi3 openmpi4"
+	    PACKAGE_LIST+=" openmpi2 mpich openmpi3 openmpi4 mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi2 mpitests-mpich"
 	    PACKAGE_LIST+=" mpitests-openmpi3 mpitests-openmpi4"
 	    ;;
 	15.6|15.7)
 	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
-	    PACKAGE_LIST+=" openmpi4 mpich"
+	    PACKAGE_LIST+=" openmpi4 mpich mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi4 mpitests-mpich"
 	    ;;
         16.0)
 	    PACKAGE_LIST+=" targetcli-fb "
-	    PACKAGE_LIST+=" openmpi4 openmpi5 mpich"
+	    PACKAGE_LIST+=" openmpi4 openmpi5 mpich mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi4 mpitests-openmpi5 mpitests-mpich"
 	    ;;
         16.1)
 	    PACKAGE_LIST+=" targetcli-fb "
-	    PACKAGE_LIST+=" openmpi4 openmpi5 mpich"
+	    PACKAGE_LIST+=" openmpi4 openmpi5 mpich mvapich2"
 	    PACKAGE_LIST+=" mpitests-openmpi4 mpitests-openmpi5 mpitests-mpich"
 	    PACKAGE_LIST+=" mpitests-mvapich4-ucx mpitests-mvapich4-ofi"
 	    ;;
+        16.2)
+	    PACKAGE_LIST+=" targetcli-fb "
+	    PACKAGE_LIST+=" openmpi5 mpich"
+	    PACKAGE_LIST+=" mpitests-openmpi5 mpitests-mpich"
+	    PACKAGE_LIST+=" mpitests-mvapich4-ucx mpitests-mvapich4-ofi"
+	    PACKAGE_LIST+=" mpitests-mvapich5-ucx mpitests-mvapich5-ofi"
+	    ;;
 	2022*|2023*|2024*)
  	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
-	    PACKAGE_LIST+=" openmpi2 mpich openmpi3 openmpi4"
+	    PACKAGE_LIST+=" openmpi2 mpich openmpi3 openmpi4 mvapich2 "
 	    PACKAGE_LIST+=" mpitests-openmpi2 mpitests-mpich"
 	    PACKAGE_LIST+=" mpitests-openmpi3 mpitests-openmpi4"
             ;;
 	2025*)
 	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
-	    PACKAGE_LIST+=" mpich openmpi4 openmpi5"
+	    PACKAGE_LIST+=" mpich openmpi4 openmpi5 mvapich2 "
 	    PACKAGE_LIST+=" mpitests-mpich mpitests-openmpi4"
+	    PACKAGE_LIST+=" mpitests-mvapich4-ucx mpitests-mvapich4-ofi"
 	    PACKAGE_LIST+=" mpitests-openmpi5"
+            ;;
+	2026*)
+	    PACKAGE_LIST+=" python3-targetcli-fb dapl-utils "
+	    PACKAGE_LIST+=" mpich openmpi5"
+	    PACKAGE_LIST+=" mpitests-mpich mpitests-openmpi5"
+	    PACKAGE_LIST+=" mpitests-mvapich4-ucx mpitests-mvapich4-ofi"
+	    PACKAGE_LIST+=" mpitests-mvapich5-ucx mpitests-mvapich5-ofi"
 	    ;;
     esac
     echo $PACKAGE_LIST " "
