@@ -24,6 +24,7 @@ test_mpi()
     local ip2=$4
     local RUN_ARGS=""
     local ENV_ARGS=""
+    local var
 
     case $flavor in
 	openmpi*--*)
@@ -50,6 +51,17 @@ test_mpi()
             ENV_ARGS="RDMAV_HUGEPAGES_SAFE=1"
             ;;
     esac
+    if [ "$UCX_AR" == "off" ]; then
+	for var in UCX_RC_MLX5_AR_ENABLE UCX_DC_MLX5_AR_ENABLE UCX_UD_MLX5_AR_ENABLE; do
+	    ENV_ARGS="${ENV_ARGS} ${var}=n"
+	    case $flavor in
+		openmpi*)
+		    # OpenMPI does not forward the environment to remote ranks by default
+		    RUN_ARGS="${RUN_ARGS} -x ${var}"
+		    ;;
+	    esac
+	done
+    fi
     RUN_ARGS="--host $ip1,$ip2 -np 2 ${RUN_ARGS}"
 
     set -o pipefail
