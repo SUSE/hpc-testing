@@ -21,6 +21,11 @@
 #
 #########################
 
+get_package_list()
+{
+    get_common_package_list $1
+}
+
 setup_requirements()
 {
     local host=$1
@@ -28,6 +33,22 @@ setup_requirements()
 
     tp $host "zypper install --no-confirm $(get_package_list $host)"
 
+}
+
+run_phase_cleanup()
+{
+    juLog_fatal -name=h1_setup_requirements "setup_requirements $HOST1"
+    juLog_fatal -name=h2_setup_requirements "setup_requirements $HOST2"
+
+    if type transport_cleanup &>/dev/null; then
+        transport_cleanup
+    fi
+
+    juLog -name=h1_firewall_down "firewall_down $HOST1"
+    juLog -name=h2_firewall_down "firewall_down $HOST2"
+
+    set_properties $HOST1
+    set_properties $HOST2
 }
 
 firewall_down()

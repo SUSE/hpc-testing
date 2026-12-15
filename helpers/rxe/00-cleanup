@@ -26,4 +26,16 @@ get_package_list()
     get_common_package_list $1
 }
 
+transport_cleanup()
+{
+    # Remove all RDMA ports first just to be sure
+    juLog_fatal -name=h1_remove_rdma_ports "disable_unused_rdma_ports $HOST1"
+    juLog_fatal -name=h2_remove_rdma_ports "disable_unused_rdma_ports $HOST2"
+}
+
+phase_0()
+{
+    run_phase_cleanup
+}
+
 

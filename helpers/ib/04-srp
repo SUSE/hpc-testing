@@ -119,3 +119,8 @@ test_srp()
 
     tp_fun $srp_server srp_test_and_clear_server
 }
+
+run_phase_srp()
+{
+    juLog -name=srp_server test_srp $HOST2 $GUID2 $SYSGUID2 $HCA2 $IBPORT2 $HOST1 $GUID1 $HCA1 $IBPORT1
+}

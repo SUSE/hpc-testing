@@ -83,3 +83,8 @@ test_nfs()
     tp $client "umount -f /tmp/RAM"
     tp_fun $server nfs_server_clean
 }
+
+run_phase_nfs()
+{
+    juLog -name=nfs_over_rdma test_nfs $HOST1 $IP1 $HOST2
+}

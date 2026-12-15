@@ -49,11 +49,8 @@ reset_all_ports()
     tp_fun $host do_reset_all_ports
 }
 
-phase_0(){
-    juLog_fatal -name=h1_setup_requirements "setup_requirements $HOST1"
-    juLog_fatal -name=h2_setup_requirements "setup_requirements $HOST2"
-
-    if [ $KMOD_RELOAD -eq 1 ]; then
+transport_cleanup(){
+    if [ ${KMOD_RELOAD:-0} -eq 1 ]; then
         juLog_fatal -name=h1_reload_kmods "reload_kmods $HOST1"
         juLog_fatal -name=h2_reload_kmods "reload_kmods $HOST2"
     fi
@@ -61,15 +58,15 @@ phase_0(){
     juLog -name=h1_kill_opensm "kill_opensm $HOST1"
     juLog -name=h2_kill_opensm "kill_opensm $HOST2"
 
-    if [ $DO_MAD -eq 1 ]; then
+    if [ ${DO_MAD:-1} -eq 1 ]; then
 	juLog -name=h1_reset_all_ports "reset_all_ports $HOST1"
 	juLog -name=h2_reset_all_ports "reset_all_ports $HOST2"
 
 	# We need to sleep a little bit here to let the port reset
 	sleep 5
     fi
+}
 
-    juLog -name=h1_firewall_down "firewall_down $HOST1"
-    juLog -name=h2_firewall_down "firewall_down $HOST2"
-
+phase_0(){
+    run_phase_cleanup
 }

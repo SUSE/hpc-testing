@@ -161,6 +161,7 @@ openmpi5--btl=ofi--pml=cm,\
 openmpi5--btl=uct--pml=ucx\
 openmpi6--btl=ofi--pml=^ucx,\
 openmpi6--btl=self--pml=ucx"
+	    ;;
 
 	*)
 	    # N/A
@@ -168,4 +169,19 @@ openmpi6--btl=self--pml=ucx"
 	    ;;
     esac
     echo $flavours
+}
+
+run_phase_mpi()
+{
+    local filter_flavours="$1"
+    local FLAVOURS
+
+    FLAVOURS=$(mpi_get_flavors $HOST1 $MPI_FLAVOURS)
+    if [ -n "$filter_flavours" ]; then
+        FLAVOURS=$(mpi_filter_flavour $FLAVOURS $filter_flavours)
+    fi
+
+    for flavour in $(echo $FLAVOURS | sed -e 's/,/ /g'); do
+        juLog -name=mpitests_${flavour} test_mpi ${flavour} $HOST1 $IP1 $IP2
+    done
 }

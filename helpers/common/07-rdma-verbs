@@ -141,10 +141,10 @@ rdma_perf(){
 
                 if [[ -f "$log_file" ]]; then
                     if [[ "$testname" == *"_bw" ]]; then
-                        metric=$(grep -E "^[[:space:]]*$size[[:space:]]+" "$log_file" |
+                        metric=$(grep -E "^[[:space:]]*${size}[[:space:]]+" "$log_file" |
                                      tail -n 1 | awk '{print $4}')
                     elif [[ "$testname" == *"_lat" ]]; then
-                        metric=$(grep -E "^[[:space:]]*$size[[:space:]]+" "$log_file" |
+                        metric=$(grep -E "^[[:space:]]*${size}[[:space:]]+" "$log_file" |
                                      tail -n 1 | awk '{print $6}')
                     fi
                 fi
@@ -165,4 +165,25 @@ rdma_perf(){
     # Restore huge page count to original value
     tp $host1 "sysctl -w vm.nr_hugepages=$HUGEPAGE1"
     tp $host2 "sysctl -w vm.nr_hugepages=$HUGEPAGE2"
+}
+
+run_phase_verbs()
+{
+    local do_perf=${1:-1}
+    local ud_extra_opts="$2"
+
+    for mode in rc uc ud srq; do
+        export IBV_EXTRA_OPTS=""
+        if [ "$mode" == "ud" ] && [ -n "$ud_extra_opts" ]; then
+            IBV_EXTRA_OPTS="$ud_extra_opts"
+        fi
+        juLog -name=${mode}_pingpong "(
+            test_ibv_pingpong ibv_${mode}_pingpong $HOST1 $HCA1 $IBPORT1 $HOST2 $HCA2 $IBPORT2 &&
+            test_ibv_pingpong ibv_${mode}_pingpong $HOST2 $HCA2 $IBPORT2 $HOST1 $HCA1 $IBPORT1
+        )"
+    done
+
+    if [ "$do_perf" -eq 1 ]; then
+        rdma_perf $HOST1 $HCA1 $IBPORT1 $HOST2 $HCA2 $IBPORT2
+    fi
 }

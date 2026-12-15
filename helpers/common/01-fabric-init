@@ -65,6 +65,40 @@ get_srdma_port()
     echo "[SUCCESS] Host $host uses interface $rdma_if."
 }
 
+srdma_setup_ports()
+{
+    local port_type=$1
+
+    if [ "$IPPORT1" == "" ]; then
+        export IPPORT1=$(tpq $HOST1 "ip addr" | ip_addr_show_to_dev $HOST1)
+    fi
+    if [ "$IPPORT1" == "" ]; then
+        fatal_error "No ethernet device specified or found for $HOST1"
+    fi
+
+    if [ "$IPPORT2" == "" ]; then
+        export IPPORT2=$(tpq $HOST2 "ip addr" | ip_addr_show_to_dev $HOST2)
+    fi
+    if [ "$IPPORT2" == "" ]; then
+        fatal_error "No ethernet device specified or found for $HOST2"
+    fi
+
+    juLogSetProperty $HOST1.${port_type}_eth $IPPORT1
+    juLogSetProperty $HOST2.${port_type}_eth $IPPORT2
+
+    get_srdma_port $HOST1 1 $port_type
+    get_srdma_port $HOST2 2 $port_type
+}
+
+run_phase_fabric_init_srdma()
+{
+    juLog_fatal -name=h1_setup_ssh_keys "setup_ssh $HOST1 $IP2"
+    juLog_fatal -name=h2_setup_ssh_keys "setup_ssh $HOST2 $IP1"
+
+    juLog_fatal -name=h1_ibvinfo tp $HOST1 ibv_devinfo
+    juLog_fatal -name=h2_ibvinfo tp $HOST2 ibv_devinfo
+}
+
 do_disable_unused_rdma_ports()
 {
     local used_interface=$1

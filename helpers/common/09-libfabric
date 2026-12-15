@@ -74,3 +74,8 @@ test_libfabric()
     fi
 }
 
+run_phase_libfabric()
+{
+    juLog -name=fabtests test_libfabric $HOST1 $IP1 $IP2
+}
+
