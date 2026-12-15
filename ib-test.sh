@@ -16,8 +16,10 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 DEFAULT_IPOIB_MODES="connected,datagram"
+DEFAULT_UCX_AR="reset"
 
 export IPOIB_MODES=${IPOIB_MODES:-$DEFAULT_IPOIB_MODES}
+export UCX_AR=${UCX_AR:-$DEFAULT_UCX_AR}
 export DO_MAD=1
 export KMOD_RELOAD=0
 # Unset global variables used later to describe HCA, ports and IPS
@@ -49,6 +51,11 @@ usage(){
     echo "  -n, --no-mad                   Disable tests that requires MAD support. Needed for testing over SR-IOV"
     echo "  -k, --reload-kmods             Force a full kmod unload/reload. Should only be used when running"
     echo "                                 multiple tests consecutively"
+    echo "      --ucx-ar <mode>            How to handle UCX adaptive routing (OOO QPs) which breaks"
+    echo "                                 NVMe-oF/RDMA PI MR allocation until mlx5 is reloaded (default is $DEFAULT_UCX_AR)"
+    echo "                                   reset: keep UCX defaults, reload kmods before the NVMe phase"
+    echo "                                   off:   disable UCX AR for MPI tests (UCX_*_MLX5_AR_ENABLE=n)"
+    echo "                                   keep:  do nothing"
 }
 
 while [ $# -ne 0 ]; do
@@ -94,6 +101,17 @@ while [ $# -ne 0 ]; do
         -k|--reload-kmods)
             KMOD_RELOAD=1
             ;;
+	--ucx-ar)
+	    case $2 in
+		reset|off|keep)
+		    UCX_AR=$2
+		    ;;
+		*)
+		    fatal_error "Invalid --ucx-ar mode '$2' (expected reset, off or keep)"
+		    ;;
+	    esac
+	    shift
+	    ;;
 	*)
 	    fatal_error "Unknow argument $1"
 	    ;;
@@ -241,6 +259,11 @@ run_phase 9 phase_9 "libfabric"
 #
 #########################
 phase_10(){
+    if [ "$UCX_AR" == "reset" ]; then
+	# UCX (MPI phase) enables OOO dp_ordering on mlx5 QPs, after which the firmware
+	# rejects integrity (PI) mkeys needed by nvme-rdma until the driver is reloaded
+	driver_resetup "nvme_reload_kmods" reload_kmods $HOST1 $IPPORT1 $IP1 $IP6_1 $HOST2 $IPPORT2 $IP2 $IP6_2
+    fi
     juLog -name=nvme test_nvme $HOST2 $IP2 $HOST1
 }
 run_phase 10 phase_10 "nvme"
