@@ -84,3 +84,10 @@ test_sm_failover()
 	_check_sm_lid $host2 $lid1
     done
 }
+
+run_phase_sm_failover()
+{
+    if [ ${DO_MAD:-1} -eq 1 ]; then
+        juLog -name=test_sm_failover "test_sm_failover $HOST1 $LID1 $HOST2 $LID2"
+    fi
+}

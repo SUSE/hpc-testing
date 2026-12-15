@@ -33,170 +33,69 @@ usage(){
     echo "      --eth2 <ifname>            Name of the IP interface to setup/use for RXE on host2 (default is $DEFAULT_IPPORT2)"
 }
 
-while [ $# -ne 0 ]; do
-    common_parse $1 $2
-    ret=$?
-    if [ $ret -ne 0 ]; then
-	shift $ret
-	continue
-    fi
-
+transport_parse_arg(){
     case $1 in
 	--eth1)
 	    IPPORT1=$2
-	    shift
+	    return 2
 	    ;;
 	--eth2)
 	    IPPORT2=$2
-	    shift
+	    return 2
 	    ;;
 	*)
-	    fatal_error "Unknow argument $1"
+	    return 0
 	    ;;
     esac
-    shift
-done
-common_check
+}
 
-if [ "$IPPORT1" == "" ]; then
-    export IPPORT1=$(tpq $HOST1 "ip addr" | ip_addr_show_to_dev $HOST1)
-fi
-if [ "$IPPORT1" == "" ]; then
-    fatal_error "No ethernet device specified or found for $HOST1"
-fi
-
-if [ "$IPPORT2" == "" ]; then
-    export IPPORT2=$(tpq $HOST2 "ip addr" | ip_addr_show_to_dev $HOST2)
-fi
-if [ "$IPPORT2" == "" ]; then
-    fatal_error "No ethernet device specified or found for $HOST2"
-fi
-
-juLogSetProperty host1.name $HOST1
-juLogSetProperty host2.name $HOST2
+init_suite "$@"
 
 #########################
 #
 # Phase 0: State cleanup
-# - Install required packages
-# - Reset everything needed to mimic an after-reboot run
 #
 #########################
-phase_0(){
-    juLog_fatal -name=h1_setup_requirements "setup_requirements $HOST1"
-    juLog_fatal -name=h2_setup_requirements "setup_requirements $HOST2"
+run_phase 0 run_phase_cleanup "State Cleanup"
 
-    # Remove all RDMA ports first just to be sure
-    juLog_fatal -name=h1_remove_rdma_ports "disable_unused_rdma_ports $HOST1"
-    juLog_fatal -name=h2_remove_rdma_ports "disable_unused_rdma_ports $HOST2"
-
-    juLog -name=h1_firewall_down "firewall_down $HOST1"
-    juLog -name=h2_firewall_down "firewall_down $HOST2"
-
-}
-run_phase 0 phase_0 "State Cleanup"
-
-set_properties $HOST1
-set_properties $HOST2
-juLogSetProperty $HOST1.rxe_eth $IPPORT1
-juLogSetProperty $HOST2.rxe_eth $IPPORT2
+#########################
+#
+# Interface setup
+#
+#########################
+srdma_setup_ports rxe
 
 #########################
 #
 # Phase 1: Fabric init
-# - SSH known key setup to as some tests will fail if
-#   hosts do not know each other
-# - Device status check
 #
 #########################
-# Do not wrap these as they export needed variables
-get_srdma_port $HOST1 1 rxe
-get_srdma_port $HOST2 2 rxe
+run_phase 1 run_phase_fabric_init_srdma "Fabric init"
 
-phase_1(){
-    juLog_fatal -name=h1_setup_ssh_keys "setup_ssh $HOST1 $IP2"
-    juLog_fatal -name=h2_setup_ssh_keys "setup_ssh $HOST2 $IP1"
-
-    juLog_fatal -name=h1_ibvinfo tp $HOST1 ibv_devinfo
-    juLog_fatal -name=h2_ibvinfo tp $HOST2 ibv_devinfo
-
-}
-run_phase 1 phase_1 "Fabric init"
-
-#########################
-#
-# Skipping these not applicable phases
-# Phase 2: IPoIB
-# Phase 3: SM Failover
-# Phase 4: SRP
-#
-#########################
 #########################
 #
 # Phase 5: NFSoRDMA
 #
 #########################
-phase_5(){
-    juLog -name=nfs_over_rdma test_nfs $HOST1 $IP1 $HOST2
-}
-run_phase 5 phase_5 "NFSoRDMA"
-
-#########################
-#
-# Not applicable
-# Phase 6: DAPL
-#
-#########################
+run_phase 5 run_phase_nfs "NFSoRDMA"
 
 #########################
 #
 # Phase 7: RDMA/Verbs
 #
 #########################
-phase_7(){
-    for mode in rc uc ud srq; do
-	export IBV_EXTRA_OPTS=""
-	if [ "$mode" == "ud" ]; then
-	    IBV_EXTRA_OPTS="-s 1024"
-	fi
-	juLog -name=${mode}_pingpong "(
-	  	  test_ibv_pingpong ibv_${mode}_pingpong $HOST1 $HCA1 $IBPORT1 $HOST2 $HCA2 $IBPORT2 &&
-	  	  test_ibv_pingpong ibv_${mode}_pingpong $HOST2 $HCA2 $IBPORT2 $HOST1 $HCA1 $IBPORT1
-        )"
-    done
-}
-run_phase 7 phase_7 "RDMA/Verbs"
+run_phase 7 "run_phase_verbs 0 '-s 1024'" "RDMA/Verbs"
 
 #########################
 #
 # Phase 8: MPI
 #
 #########################
-phase_8(){
-    FLAVOURS=$(mpi_get_flavors $HOST1 $MPI_FLAVOURS)
-    # Right now, it seems only OpenMPI[25] works fine with RXE
-    FLAVOURS=$(mpi_filter_flavour $FLAVOURS mpich mvapich2 openmpi3 openmpi4 openmpi)
-    for flavour in $(echo $FLAVOURS | sed -e 's/,/ /g'); do
-	juLog -name=mpitests_${flavour} test_mpi ${flavour} $HOST1 $IP1 $IP2
-    done
-}
-run_phase 8 phase_8 "MPI"
-
-#########################
-#
-# Too much unsupported tests
-# Phase 9: libfabric
-#
-#########################
-
+run_phase 8 "run_phase_mpi 'mpich mvapich2 openmpi3 openmpi4 openmpi'" "MPI"
 
 #########################
 #
 # Phase 10: NVMEoF
 #
 #########################
-
-phase_10(){
-    juLog -name=nvme test_nvme $HOST2 $IP2 $HOST1
-}
-run_phase 10 phase_10 "nvme"
+run_phase 10 run_phase_nvme "nvme"

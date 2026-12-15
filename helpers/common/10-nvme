@@ -17,8 +17,13 @@
 
 nvme_client_pre_cleanup()
 {
+    set +e
     mount | grep /dev/nvme | awk '{ print $1}' | xargs -I - umount - 2>/dev/null
-    nvme disconnect -n testnq || true
+    umount /tmp/srp-hpc-test 2>/dev/null
+    rm -Rf /tmp/srp-hpc-test 2>/dev/null
+    nvme disconnect -n testnqn 2>/dev/null || true
+    nvme disconnect-all 2>/dev/null || true
+    set -e
     return 0
 }
 
@@ -99,6 +104,24 @@ test_nvme(){
 
     tp_fun $client nvme_client_pre_cleanup
     tp_fun $server nvme_setup_server $server_ip
+
+    set +e
     tp_fun $client nvme_run_client $server_ip
+    local ret=$?
+    set -e
+
+    tp_fun $client nvme_client_pre_cleanup
     tp_fun $server nvme_test_and_clear_server
+
+    return $ret
+}
+
+run_phase_nvme()
+{
+    if [ "$UCX_AR" == "reset" ]; then
+	# UCX (MPI phase) enables OOO dp_ordering on mlx5 QPs, after which the firmware
+	# rejects integrity (PI) mkeys needed by nvme-rdma until the driver is reloaded
+	driver_resetup "nvme_reload_kmods" reload_kmods $HOST1 $IPPORT1 $IP1 $IP6_1 $HOST2 $IPPORT2 $IP2 $IP6_2
+    fi
+    juLog -name=nvme test_nvme $HOST2 $IP2 $HOST1
 }

@@ -29,23 +29,7 @@ usage(){
     common_usage
 }
 
-while [ $# -ne 0 ]; do
-    common_parse $1 $2
-    ret=$?
-    if [ $ret -ne 0 ]; then
-	shift $ret
-	continue
-    fi
-
-    case $1 in
-	*)
-	    fatal_error "Unknow argument $1"
-	    ;;
-    esac
-    shift
-done
-common_check
-
+init_suite "$@"
 set_properties $HOST1
 set_properties $HOST2
 

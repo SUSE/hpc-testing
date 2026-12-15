@@ -59,3 +59,8 @@ test_dapl(){
     tp $host2 "dapl-test -T Q -s $ip2 -D $dapl_name1"
     wait
 }
+
+run_phase_dapl()
+{
+    juLog -name=dapl -error='DAT_' test_dapl $HOST1 $IPPORT1 $HOST2 $IPPORT2 $IP2
+}

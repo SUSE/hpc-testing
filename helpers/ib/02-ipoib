@@ -234,3 +234,8 @@ ipoib_run_tests()
 	driver_resetup "enable_mlx5_enhanced" enable_mlx5_enhanced $HOST1 $IPPORT1 $IP1 $IP6_1 $HOST2 $IPPORT2 $IP2 $IP6_2
     fi
 }
+
+run_phase_ipoib()
+{
+    ipoib_run_tests
+}

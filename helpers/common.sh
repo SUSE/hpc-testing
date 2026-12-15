@@ -346,3 +346,34 @@ common_check(){
     fi
     PHASES=$(parse_phases "$PHASE_OPT")
 }
+
+init_suite(){
+    while [ $# -ne 0 ]; do
+        common_parse "$1" "$2"
+        ret=$?
+        if [ $ret -ne 0 ]; then
+            shift $ret
+            continue
+        fi
+
+        if type transport_parse_arg &>/dev/null; then
+            transport_parse_arg "$1" "$2"
+            ret=$?
+            if [ $ret -ne 0 ]; then
+                shift $ret
+                continue
+            fi
+        fi
+
+        case "$1" in
+            *)
+                fatal_error "Unknown argument $1"
+                ;;
+        esac
+        shift
+    done
+    common_check
+
+    juLogSetProperty host1.name "$HOST1"
+    juLogSetProperty host2.name "$HOST2"
+}

@@ -58,48 +58,43 @@ usage(){
     echo "                                   keep:  do nothing"
 }
 
-while [ $# -ne 0 ]; do
-    common_parse $1 $2
-    ret=$?
-    if [ $ret -ne 0 ]; then
-	shift $ret
-	continue
-    fi
-
+transport_parse_arg(){
     case $1 in
 	--hca1)
 	    HCA1=$2
-	    shift
+	    return 2
 	    ;;
 	--hca2)
 	    HCA2=$2
-	    shift
+	    return 2
 	    ;;
 	--ip1)
 	    IP1=$2
-	    shift
+	    return 2
 	    ;;
 	--ip2)
 	    IP2=$2
-	    shift
+	    return 2
 	    ;;
 	--ip6-1)
 	    IP6_1=$2
-	    shift
+	    return 2
 	    ;;
 	--ip6-2)
 	    IP6_2=$2
-	    shift
+	    return 2
 	    ;;
 	-I|--ipoib)
 	    IPOIB_MODES=$2
-	    shift
+	    return 2
 	    ;;
 	-n|--no-mad)
 	    DO_MAD=0
+	    return 1
 	    ;;
         -k|--reload-kmods)
             KMOD_RELOAD=1
+            return 1
             ;;
 	--ucx-ar)
 	    case $2 in
@@ -113,35 +108,27 @@ while [ $# -ne 0 ]; do
 	    shift
 	    ;;
 	*)
-	    fatal_error "Unknow argument $1"
+	    return 0
 	    ;;
     esac
-    shift
-done
-common_check
+}
 
-juLogSetProperty host1.name $HOST1
-juLogSetProperty host2.name $HOST2
+init_suite "$@"
+
 #########################
 #
 # Phase 0: State cleanup
-# - Install required packages
-# - Reset everything needed to mimic an after-reboot run
 #
 #########################
-run_phase 0 phase_0 "State Cleanup"
-
-set_properties $HOST1
-set_properties $HOST2
+run_phase 0 run_phase_cleanup "State Cleanup"
 
 #########################
 #
 # Phase 1-0: Fabric init
-# - Start demons (opensm, rdma-ndd)
+# - Start daemons (opensm, rdma-ndd)
 #
 #########################
-run_phase 1 phase_1_1 "Fabric init (1/2)"
-
+run_phase 1 run_phase_fabric_init_ib_1 "Fabric init (1/2)"
 
 #########################
 #
@@ -161,110 +148,67 @@ interface_setup
 # - Device status check
 #
 #########################
-run_phase 1 phase_1_2 "Fabric init (2/2)"
+run_phase 1 run_phase_fabric_init_ib_2 "Fabric init (2/2)"
 
 #########################
 #
 # Phase 2: IPoIB
 #
 #########################
-run_phase 2 ipoib_run_tests "IPoIB"
+run_phase 2 run_phase_ipoib "IPoIB"
 
 #########################
 #
 # Phase 3: SM Failover
 #
 #########################
-phase_3(){
-    if [ $DO_MAD -eq 1 ]; then
-	juLog -name=test_sm_failover "test_sm_failover $HOST1 $LID1 $HOST2 $LID2"
-    fi
-}
-run_phase 3 phase_3 "SM Failover"
+run_phase 3 run_phase_sm_failover "SM Failover"
 
 #########################
 #
 # Phase 4: SRP
 #
 #########################
-phase_4(){
-    juLog -name=srp_server test_srp $HOST2 $GUID2 $SYSGUID2 $HCA2 $IBPORT2 $HOST1 $GUID1 $HCA1 $IBPORT1
-}
-run_phase 4 phase_4 "SRP"
+run_phase 4 run_phase_srp "SRP"
 
 #########################
 #
 # Phase 5: NFSoRDMA
 #
 #########################
-phase_5(){
-    juLog -name=nfs_over_rdma test_nfs $HOST1 $IP1 $HOST2
-}
-run_phase 5 phase_5 "NFSoRDMA"
+run_phase 5 run_phase_nfs "NFSoRDMA"
 
 #########################
 #
 # Phase 6: DAPL
 #
 #########################
-phase_6(){
-    juLog -name=dapl -error='DAT_' test_dapl $HOST1 $IPPORT1 $HOST2 $IPPORT2 $IP2
-}
-run_phase 6 phase_6 "DAPL"
+run_phase 6 run_phase_dapl "DAPL"
 
 #########################
 #
 # Phase 7: RDMA/Verbs
 #
 #########################
-phase_7(){
-    for mode in rc uc ud srq; do
-	juLog -name=${mode}_pingpong "(
-	  	  test_ibv_pingpong ibv_${mode}_pingpong $HOST1 $HCA1 $IBPORT1 $HOST2 $HCA2 $IBPORT2 &&
-	  	  test_ibv_pingpong ibv_${mode}_pingpong $HOST2 $HCA2 $IBPORT2 $HOST1 $HCA1 $IBPORT1
-        )"
-    done
-    rdma_perf  $HOST1 $HCA1 $IBPORT1 $HOST2 $HCA2 $IBPORT2
-}
-run_phase 7 phase_7 "RDMA/Verbs"
+run_phase 7 run_phase_verbs "RDMA/Verbs"
 
 #########################
 #
 # Phase 8: MPI
 #
 #########################
-phase_8(){
-    FLAVOURS=$(mpi_get_flavors $HOST1 $MPI_FLAVOURS)
-    for flavour in $(echo $FLAVOURS | sed -e 's/,/ /g'); do
-
-	juLog -name=mpitests_${flavour} test_mpi ${flavour} $HOST1 $IP1 $IP2
-    done
-}
-run_phase 8 phase_8 "MPI"
+run_phase 8 run_phase_mpi "MPI"
 
 #########################
 #
 # Phase 9: libfabric
 #
 #########################
-phase_9(){
-    juLog -name=fabtests test_libfabric $HOST1 $IP1 $IP2
-}
-run_phase 9 phase_9 "libfabric"
-
+run_phase 9 run_phase_libfabric "libfabric"
 
 #########################
 #
 # Phase 10: NVMEoF
 #
 #########################
-phase_10(){
-    if [ "$UCX_AR" == "reset" ]; then
-	# UCX (MPI phase) enables OOO dp_ordering on mlx5 QPs, after which the firmware
-	# rejects integrity (PI) mkeys needed by nvme-rdma until the driver is reloaded
-	driver_resetup "nvme_reload_kmods" reload_kmods $HOST1 $IPPORT1 $IP1 $IP6_1 $HOST2 $IPPORT2 $IP2 $IP6_2
-    fi
-    juLog -name=nvme test_nvme $HOST2 $IP2 $HOST1
-}
-run_phase 10 phase_10 "nvme"
-
+run_phase 10 run_phase_nvme "nvme"
